@@ -113,4 +113,27 @@ requires a separate import/path compatibility pass.
 ```bash
 pip install -r requirements.txt
 python make_samples.py   # needs bhsd/, splits.csv and unet_mw_best.pt (weights not included)
+```## Project layout
+
+The current file map and the safe organization plan are documented in
+[`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md). For a categorized guide to the
+existing numbered scripts and notebooks, see
+[`docs/EXPERIMENT_INDEX.md`](docs/EXPERIMENT_INDEX.md).
+
+- `notebooks/`: deep-learning and slice-detection experiment notebooks.
+- `results/`: tracked research figures.
+- `samples/`: example segmentation visualizations.
+- `03_*.py`–`46_*.py`: numbered research scripts, retained in their original order.
+- `prep.py`, `preprocess_classical.py`, `skull.py`: preprocessing utilities.
+- `splits.csv`: patient-level split manifest; do not modify.
+- `research_log.md`: chronological research record; do not modify during layout cleanup.
+
+The numbered scripts are intentionally kept at their current paths for now: some
+use cross-script imports and repository-root-relative paths. Moving them safely
+requires a separate import/path compatibility pass.
+
+## Run
+```bash
+pip install -r requirements.txt
+python make_samples.py   # needs bhsd/, splits.csv and unet_mw_best.pt (weights not included)
 ```
