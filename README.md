@@ -17,7 +17,7 @@ Three input channels from HU windows (0, 80), (-20, 180), (-800, 2000), resized 
 ![Pre-processing steps](results/preprocessing_figure.png)
 
 ## Validation samples
-Test scans with the best, median and worst Dice (green = correct, red = missed, blue = false):
+Validation scans with the best, median and worst Dice (green = correct, red = missed, blue = false):
 
 ![Best, median and worst test scans](samples/results_figure.png)
 
@@ -252,3 +252,99 @@ This repository is a research project and is **not intended for clinical use**.
 Keep patient data, downloaded datasets, model weights, caches and generated
 intermediate files out of Git. Do not modify reported metrics, `splits.csv`,
 or `research_log.md` during project-organization work.
+
+
+## Run guide: what to run, and in which order
+
+Run commands from the repository root (the folder containing `splits.csv` and
+`requirements.txt`). Activate the virtual environment created above first.
+
+### A. First-time, non-training check
+
+1. Confirm that the dataset is in the folder layout shown above.
+2. Check the dataset files and image/mask shapes:
+
+   ```bash
+   python 03_check_bhsd.py
+   ```
+
+   This is a read-only dataset check. It does not train a model or create a
+   patient split.
+
+3. To create the example validation visualizations, put the existing
+   `unet_mw_best.pt` checkpoint in the repository root and run:
+
+   ```bash
+   python make_samples.py
+   ```
+
+   This is inference on the validation split only. It writes example images
+   under `samples/`; it does not train or evaluate the test split. The
+   checkpoint is not included in the repository.
+
+### B. Understand the numbered experiments before running them
+
+The numbered scripts are a research history, **not one program that should be
+run from 03 to 46 in sequence**. Some scripts depend on files created by
+earlier experiments, and some create outputs that are intentionally protected
+by run-once checks. Read the matching section in
+[`docs/EXPERIMENT_INDEX.md`](docs/EXPERIMENT_INDEX.md) and
+[`research_log.md`](research_log.md) before running an experiment.
+
+The broad groups are:
+
+| Stage | Files | What they are for |
+|---|---|---|
+| Dataset inspection and split preparation | `03_check_bhsd.py`–`06_split.py` | Inspect the dataset and create the patient split. |
+| Brain/skull masks and validation | `07_brain_mask.py`–`11_val.py` | Develop and inspect preprocessing and masks. |
+| Classical image-processing experiments | `12_filters.py`–`16_label_examples.py`, then `20_figure.py` and `22_slice_detect.py`–`45_pipeline_full.py` | Filter, threshold, feature, slice-rule and pipeline experiments. |
+| Random Forest | `17_rf.py`, `18_errors.py`, `19_rf_val.py` | Train/CV, inspect errors, then validation. |
+| XGBoost | `46_xgboost.py` | Separate train-CV and validation comparison. |
+| Deep Learning | `experiments/deep_learning/*.ipynb` | U-Net segmentation and CNN/LSTM/CNN-RNN experiments. |
+| Final test evaluation and reporting | `35_test.py`, `36_figure_test.py`, `37_show.py`, `result.py`, `test.py` | Final evaluation and result visualization; inspect each script first. |
+
+### C. Random Forest workflow (reproduction only)
+
+If you are deliberately reproducing the recorded Random Forest experiment in a
+fresh, separate working copy, the intended dependency order is:
+
+1. `python 17_rf.py` — performs train-only patient-level cross-validation and
+   writes `rf_scan_results.csv` plus feature cache files.
+2. `python 18_errors.py` — reads `rf_scan_results.csv` and creates an error
+   review figure.
+3. `python 19_rf_val.py` — performs the recorded validation run and writes
+   `val_rf_results.csv`.
+
+These are research runs, not setup commands. They can take time and create
+artifacts. The validation script stops if its output already exists. Do not
+delete existing outputs or guards to force a rerun. The XGBoost script
+(`python 46_xgboost.py`) is a separate comparison workflow; it also trains
+models and evaluates validation data.
+
+### D. Deep-learning notebooks
+
+Open the notebooks in Jupyter or Google Colab, then follow the experiment
+sections and their prerequisites:
+
+- `experiments/deep_learning/deep_learning_experiments.ipynb`
+- `experiments/deep_learning/detection_models.ipynb`
+
+They contain separate training and evaluation cells, not a single safe
+"Run all" workflow. Run only the cells needed for a clearly identified
+experiment. **Do not execute test-evaluation cells** as part of setup or
+routine verification.
+
+### E. Test-set protection
+
+The final test evaluation was already recorded in `research_log.md`. Do not
+run `python 35_test.py test` again, do not remove its run-once guard, and do
+not delete existing test outputs. Do not use test results to select or tune a
+model. For project setup and organization, no test evaluation is required.
+
+### F. Before running any other numbered script
+
+Check its inputs and outputs in the script itself, confirm that the required
+earlier artifacts exist, and read the corresponding research-log entry. A
+script may overwrite a figure/cache or perform another training/validation
+run. There is no universal command that safely executes every numbered file
+in order.
