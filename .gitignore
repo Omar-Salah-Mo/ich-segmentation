@@ -1,14 +1,37 @@
-# ignore everything except code, text and result figures
+# Keep the repository intentionally small: ignore generated/untracked files by default.
 *
+
+# Allow directories so nested documentation and source package READMEs are trackable.
 !*/
+!**/
+
+# Tracked source, documentation, notebooks and reproducibility metadata.
 !*.py
 !*.md
 !*.ipynb
 !.gitignore
 !requirements.txt
 !splits.csv
+
+# Tracked visual outputs and compact tabular result summaries.
+!samples/
 !samples/*.png
+!results/
 !results/*.png
-.venv/
-__pycache__/
+!results/*.csv
+
+# Never commit datasets, caches, model weights, virtual environments or bytecode.
 bhsd/
+data/
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pt
+*.pth
+*.joblib
+*.npz
+*.npy
+rf_cache/
+preds_*/
