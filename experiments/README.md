@@ -1,14 +1,19 @@
 # Experiments
 
-The experiment scripts are indexed in [`../docs/EXPERIMENT_INDEX.md`](../docs/EXPERIMENT_INDEX.md).
-They remain at the repository root for now because several scripts load
-`17_rf.py` using `exec(Path("17_rf.py")...)` and use root-relative paths such as
-`splits.csv`, `bhsd/`, and generated CSV/NPZ files.
+Experiments are grouped by method:
 
-Planned organization:
-- `classical/`: classical segmentation and Random Forest experiments.
-- `deep_learning/`: U-Net and related notebook experiments.
-- `rejected/`: rejected/abandoned experiments, retained with their history.
+- [Machine learning](machine_learning/README.md) — Random Forest and XGBoost.
+- [Deep learning](deep_learning/README.md) — U-Net and slice-detection neural
+  network notebooks.
+- [Classical image processing](classical/README.md) — filters, handcrafted
+  features, thresholding, slice rules and post-processing.
+- [Rejected experiments](rejected/README.md) — approaches retained for
+  research history.
 
-Do not move or rerun scripts until their path assumptions and test-set guards
-have been reviewed.
+Some numbered scripts remain at the repository root because they use
+`exec()` to load other scripts and assume root-relative paths such as
+`splits.csv`, `bhsd/`, and generated CSV/NPZ files. The category READMEs
+provide a grouped index without breaking those execution assumptions.
+
+Run commands from the repository root. Do not rerun recorded test evaluations
+or bypass their existing guards.
