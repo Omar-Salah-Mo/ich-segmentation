@@ -13,6 +13,18 @@ Patient-level split (`splits.csv`, seed 42): train/validation/test = 116/38/38 s
 ## Method
 Three input channels from HU windows (0, 80), (-20, 180), (-800, 2000), resized to 256x256. U-Net, 30 epochs, AdamW (lr 3e-4), BCE + Dice loss, horizontal flip, threshold 0.5. Dice is measured at 512x512.
 
+## Pre-processing
+![Pre-processing steps](results/preprocessing_figure.png)
+
+## Validation samples
+Test scans with the best, median and worst Dice (green = correct, red = missed, blue = false):
+
+![Best, median and worst test scans](samples/results_figure.png)
+
+One slice from the median scan:
+
+![Segmentation example](samples/segmentation_result.png)
+
 ## Results
 | Model | Val Dice | Test Dice |
 |---|---|---|
@@ -25,6 +37,16 @@ Three input channels from HU windows (0, 80), (-20, 180), (-800, 2000), resized 
 Test slices: sensitivity 85.4%, specificity 87.6%, precision 81.2%.
 
 External test (CT-ICH, no retraining): Dice 0.348, sensitivity 91.5%, specificity 73.4%, precision 30.4%. The model raised a detection in 36/36 patients with bleeding and also in 39/39 normal patients.
+
+## Detection-only models (slice level, validation)
+These answer only "does this slice have bleeding?", so they have no Dice.
+
+| Model | Sensitivity | Specificity | Precision | Accuracy |
+|---|---|---|---|---|
+| Multi-window U-Net | 83.0% | 86.8% | 77.5% | 85.4% |
+| CNN-RNN | 77.7% | 81.4% | 69.7% | 80.1% |
+| CNN | 75.9% | 78.7% | 66.3% | 77.7% |
+| LSTM only | 80.6% | 65.5% | 56.2% | 70.9% |
 
 ## Filter comparison
 Done with **threshold segmentation** (not the U-Net), 256x256, validation Dice.
@@ -44,7 +66,8 @@ No significance test was done. The final U-Net uses no filter.
 
 ## Files
 - `notebooks/deep_learning_experiments.ipynb`: U-Net training and testing (Google Colab, T4 GPU). A record of the experiments, so do not use "Run all".
-- `make_samples.py`: saves validation sample images to `samples/`.
+- `notebooks/detection_models.ipynb`: CNN, LSTM and CNN-RNN slice detection.
+- `make_samples.py`: optional script that saves validation-set examples to `samples/`.
 - `*.py`: image processing, Random Forest and filter comparison scripts.
 - `splits.csv`: the data split.
 
