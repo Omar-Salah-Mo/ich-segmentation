@@ -26,27 +26,55 @@ One slice from the median scan:
 ![Segmentation example](samples/segmentation_result.png)
 
 ## Results
-| Model | Val Dice | Test Dice |
-|---|---|---|
-| Threshold segmentation | 0.271 | 0.228 |
-| Random Forest + D150 | 0.391 | 0.324 |
-| 2D U-Net | 0.563 | 0.502 |
-| 2.5D U-Net | 0.573 | 0.499 |
-| **Multi-window U-Net (final)** | **0.603** | **0.508** |
 
-Test slices: sensitivity 85.4%, specificity 87.6%, precision 81.2%.
+### Segmentation (Dice)
+| Model | Validation | Test | Outcome |
+|---|---|---|---|
+| Threshold segmentation | 0.271 | 0.228 | Baseline |
+| Random Forest + D150 | 0.391 | 0.324 | Comparison |
+| 2D U-Net (brain window) | 0.563 | 0.502 | Reference |
+| 2.5D U-Net (3 adjacent slices) | 0.573 | 0.499 | Not adopted |
+| 6-channel U-Net | 0.590 | 0.504 | Not adopted |
+| Old mix U-Net | 0.601 | 0.500 | Not adopted |
+| **Multi-window U-Net (3 CT windows)** | **0.603** | **0.508** | **Final** |
+| ResNet34 U-Net | 0.624 | 0.510 | Not chosen |
 
-External test (CT-ICH, no retraining): Dice 0.348, sensitivity 91.5%, specificity 73.4%, precision 30.4%. The model raised a detection in 36/36 patients with bleeding and also in 39/39 normal patients.
+Validation only: 5-window 0.590, gamma/Laplacian 0.574, nnU-Net 2D short run 0.5845. No significance test was done.
 
-## Detection-only models (slice level, validation)
-These answer only "does this slice have bleeding?", so they have no Dice.
+ResNet34 passed the preset validation rule, but the multi-window model was kept after the test results had been seen.
 
-| Model | Sensitivity | Specificity | Precision | Accuracy |
-|---|---|---|---|---|
-| Multi-window U-Net | 83.0% | 86.8% | 77.5% | 85.4% |
-| CNN-RNN | 77.7% | 81.4% | 69.7% | 80.1% |
-| CNN | 75.9% | 78.7% | 66.3% | 77.7% |
-| LSTM only | 80.6% | 65.5% | 56.2% | 70.9% |
+### Slice level on the test set (%)
+1245 slices: 480 with bleeding, 765 without.
+
+| Model | Sensitivity | Specificity | Precision | Accuracy | Balanced acc. |
+|---|---|---|---|---|---|
+| 2D U-Net | 80.2 | 92.4 | 86.9 | 87.7 | 86.3 |
+| 2.5D U-Net | 76.5 | 94.9 | 90.4 | 87.8 | 85.7 |
+| 6-channel U-Net | 77.9 | 91.6 | 85.4 | 86.3 | 84.8 |
+| Old mix U-Net | 84.0 | 89.8 | 83.8 | 87.6 | 86.9 |
+| **Multi-window U-Net** | **85.4** | **87.6** | **81.2** | **86.7** | **86.5** |
+| ResNet34 U-Net | 80.4 | 89.9 | 83.4 | 86.3 | 85.2 |
+
+Final model: TP 410, FN 70, FP 95, TN 670.
+
+### Final model across sets (%)
+| Set | Sensitivity | Specificity | Precision | Accuracy | Balanced acc. |
+|---|---|---|---|---|---|
+| Validation | 83.0 | 86.8 | 77.5 | 85.4 | 84.9 |
+| BHSD test | 85.4 | 87.6 | 81.2 | 86.7 | 86.5 |
+| CT-ICH external | 91.5 | 73.4 | 30.4 | 75.4 | 82.5 |
+
+External test (CT-ICH, no retraining): Dice 0.348. The model raised a detection in 36/36 patients with bleeding and also in 39/39 normal patients.
+
+## Detection-only models (validation, %)
+1276 slices. These answer only "does this slice have bleeding?", so they have no Dice.
+
+| Model | Sensitivity | Specificity | Precision | Accuracy | Balanced acc. |
+|---|---|---|---|---|---|
+| **Multi-window U-Net** | 83.0 | 86.8 | 77.5 | 85.4 | 84.9 |
+| CNN-RNN | 77.7 | 81.4 | 69.7 | 80.1 | 79.6 |
+| CNN | 75.9 | 78.7 | 66.3 | 77.7 | 77.3 |
+| LSTM only | 80.6 | 65.5 | 56.2 | 70.8 | 73.0 |
 
 ## Filter comparison
 Done with **threshold segmentation** (not the U-Net), 256x256, validation Dice.
