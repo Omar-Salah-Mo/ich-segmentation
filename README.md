@@ -17,7 +17,7 @@ Three input channels from HU windows (0, 80), (-20, 180), (-800, 2000), resized 
 ![Pre-processing steps](results/preprocessing_figure.png)
 
 ## Validation samples
-Test scans with the best, median and worst Dice (green = correct, red = missed, blue = false):
+Validation scans with the best, median and worst Dice (green = correct, red = missed, blue = false):
 
 ![Best, median and worst test scans](samples/results_figure.png)
 
@@ -92,15 +92,194 @@ Done with **threshold segmentation** (not the U-Net), 256x256, validation Dice.
 
 No significance test was done. The final U-Net uses no filter.
 
-## Files
-- `notebooks/deep_learning_experiments.ipynb`: U-Net training and testing (Google Colab, T4 GPU). A record of the experiments, so do not use "Run all".
-- `notebooks/detection_models.ipynb`: CNN, LSTM and CNN-RNN slice detection.
-- `make_samples.py`: optional script that saves validation-set examples to `samples/`.
-- `*.py`: image processing, Random Forest and filter comparison scripts.
-- `splits.csv`: the data split.
+## Project layout
 
-## Run
+The current file map and safe organization notes are documented in
+[`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md). For a categorized guide to the
+existing scripts and notebooks, see [`docs/EXPERIMENT_INDEX.md`](docs/EXPERIMENT_INDEX.md).
+
+- `experiments/machine_learning/`: grouped index for Random Forest and XGBoost experiments.
+- `experiments/deep_learning/`: U-Net and slice-detection notebooks, grouped together.
+- `experiments/classical/`: classical image-processing experiments.
+- `results/`: tracked research figures.
+- `samples/`: example segmentation visualizations.
+- `03_*.py`–`46_*.py`: numbered research and ablation scripts, retained in their original order.
+- `src/ich/`: package structure for reusable data, preprocessing, model and metric code.
+- `splits.csv`: patient-level split manifest; do not modify.
+- `research_log.md`: chronological experiment record; preserve unchanged.
+
+Some experiment scripts still rely on repository-root-relative paths and imports
+from the original layout. Run commands from the repository root. The package
+migration is in progress; not every experiment has been moved into `src/ich/`.
+
+## Run the project
+
+All commands below should be run from the repository root (the folder containing
+`splits.csv` and `requirements.txt`). Activate the virtual environment first.
+
+### 1. Prepare the environment
+
+Requirements: Python 3.10+ is recommended, Git, and enough disk space for the
+dataset and model checkpoints. A GPU is recommended for model training.
+
 ```bash
-pip install -r requirements.txt
-python make_samples.py   # needs bhsd/, splits.csv and unet_mw_best.pt (weights not included)
+git clone https://github.com/Omar-Salah-Mo/ich-segmentation.git
+cd ich-segmentation
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
+
+On Windows PowerShell, create and activate the environment with:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+For GPU training, install the PyTorch build that matches your CUDA setup using
+the official [PyTorch installation selector](https://pytorch.org/get-started/locally/).
+The current requirements file lists `torch`; the correct GPU build depends on
+your machine.
+
+### 2. Download the BHSD dataset
+
+Download `label_192.zip` from the
+[BHSD dataset page](https://huggingface.co/datasets/WuBiao/BHSD), then extract it
+to this structure:
+
+```text
+ich-segmentation/
+├── bhsd/
+│   └── label_192/
+│       ├── images/
+│       └── ground truths/
+├── splits.csv
+└── ...
+```
+
+Do not rename the image or ground-truth files. Keep the existing `splits.csv`
+unchanged. The external CT-ICH dataset is optional and requires separate access
+through [PhysioNet](https://physionet.org/content/ct-ich/1.3.1/).
+
+### 3. Run a safe dataset check
+
+```bash
+python 03_check_bhsd.py
+```
+
+This checks the dataset; it does not train a model. **Do not run
+`06_split.py` on this project copy.** That script creates a new `splits.csv`
+and is only for creating a split when one does not already exist. The existing
+patient-level split is part of the recorded research setup and must be kept.
+
+### 4. Optional: create validation visualizations
+
+The repository does not include the trained checkpoint. If you already have
+the existing `unet_mw_best.pt`, place it in the repository root and run:
+
+```bash
+python make_samples.py
+```
+
+This performs inference on the validation split and saves images under
+`samples/`. It does not train the model or evaluate the test split. It needs
+the BHSD files, `splits.csv`, and `unet_mw_best.pt`.
+
+## Experiment workflows
+
+The numbered scripts are research experiments, **not one pipeline to run from
+03 through 46**. Their navigation indexes are grouped by method:
+
+- [Machine Learning experiments](experiments/machine_learning/README.md)
+- [Deep Learning experiments](experiments/deep_learning/README.md)
+- [Classical image-processing experiments](experiments/classical/README.md)
+- [Full experiment index](docs/EXPERIMENT_INDEX.md)
+
+Some scripts depend on files created by earlier experiments. Run them from the
+repository root and read the matching entry in `research_log.md` first.
+
+### A. Machine Learning — Random Forest
+
+These are reproduction steps, not routine setup steps. They can take time and
+create cache/output files. Run them only in a separate working copy when
+intentionally reproducing the recorded experiment.
+
+1. **`python 17_rf.py`** — runs train-only patient-level cross-validation and
+   creates `rf_scan_results.csv` and feature caches under `rf_cache/`.
+2. **Optional: `python 18_errors.py`** — reads the cross-validation output and
+   creates an error-review figure (`18_errors.png`). This is for inspection;
+   it is not a prerequisite for validation.
+3. **`python 19_rf_val.py`** — uses the saved cross-validation results to
+   evaluate the validation split and writes `val_rf_results.csv`. It stops
+   if that output already exists; do not delete the file or bypass the guard.
+
+### B. Machine Learning — XGBoost
+
+`46_xgboost.py` is a separate comparison workflow. It performs train-only
+cross-validation and then evaluates validation data; it does not use the test
+split. The current `requirements.txt` does not include XGBoost, so install it
+separately if you intentionally run this experiment:
+
+```bash
+python -m pip install xgboost
+python 46_xgboost.py
+```
+
+This is an experiment, not a setup or verification command.
+
+### C. Deep Learning
+
+Open these notebooks in Jupyter or Google Colab:
+
+- `experiments/deep_learning/deep_learning_experiments.ipynb` — U-Net
+  segmentation experiments.
+- `experiments/deep_learning/detection_models.ipynb` — CNN, LSTM and CNN-RNN
+  slice-detection experiments.
+
+These notebooks contain separate training and evaluation cells, not a single
+safe end-to-end sequence. Read the notebook sections and prerequisites before
+running a particular experiment. In Colab, make the dataset and required
+checkpoints available in the working directory and select a suitable runtime.
+
+**Do not use “Run all”. Do not execute test-evaluation cells** as part of
+installation, setup, or routine verification. Preserve the existing run-once
+guards and recorded outputs.
+
+### D. Other classical experiments and reporting scripts
+
+The remaining numbered scripts cover dataset preparation, masks, filters,
+thresholding, feature engineering, slice rules, and reporting. They are not
+all prerequisites for one another. Consult
+[`docs/EXPERIMENT_INDEX.md`](docs/EXPERIMENT_INDEX.md) and
+`research_log.md`, then inspect a script's inputs and outputs before running
+it. Some scripts can create or overwrite caches, figures, or evaluation files.
+
+### E. Test-set protection
+
+The final test evaluation has already been recorded. Do not run
+`python 35_test.py test` again, do not remove its run-once guard, and do not
+delete existing test outputs. Do not use test results to select or tune a
+model. No test evaluation is required for setup or project organization.
+
+## Troubleshooting
+
+- **File not found:** check that you are in the repository root and that
+  `bhsd/label_192/images/`, `bhsd/label_192/ground truths/`, and
+  `splits.csv` exist in the expected locations.
+- **Checkpoint not found:** make sure `unet_mw_best.pt` is in the repository
+  root; it is not downloaded automatically.
+- **CUDA out of memory:** changing batch size changes the recorded training
+  configuration. Treat any such change as a separate, documented experiment.
+- **Missing external dataset:** CT-ICH is optional for the BHSD workflow and
+  must be obtained under its own access terms.
+
+## Research and safety notes
+
+This repository is a research project and is **not intended for clinical use**.
+Keep patient data, downloaded datasets, model weights, caches and generated
+intermediate files out of Git. Do not modify reported metrics, `splits.csv`,
+or `research_log.md` during project-organization work.
