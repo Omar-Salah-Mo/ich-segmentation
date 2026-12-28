@@ -98,7 +98,9 @@ The current file map and safe organization notes are documented in
 [`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md). For a categorized guide to the
 existing scripts and notebooks, see [`docs/EXPERIMENT_INDEX.md`](docs/EXPERIMENT_INDEX.md).
 
-- `notebooks/`: deep-learning and slice-detection experiment notebooks.
+- `experiments/machine_learning/`: grouped index for Random Forest and XGBoost experiments.
+- `experiments/deep_learning/`: U-Net and slice-detection notebooks, grouped together.
+- `experiments/classical/`: classical image-processing experiments.
 - `results/`: tracked research figures.
 - `samples/`: example segmentation visualizations.
 - `03_*.py`–`46_*.py`: numbered research and ablation scripts, retained in their original order.
@@ -205,8 +207,8 @@ evaluate the test split. It requires the BHSD files, `splits.csv`, and
 
 Open the notebooks in Jupyter or Google Colab:
 
-- `notebooks/deep_learning_experiments.ipynb`
-- `notebooks/detection_models.ipynb`
+- `experiments/deep_learning/deep_learning_experiments.ipynb`
+- `experiments/deep_learning/detection_models.ipynb`
 
 In Colab, upload or clone the repository, make the BHSD files and required
 checkpoints available in the working directory, and select a GPU runtime when
@@ -220,7 +222,9 @@ existing run-once guards and recorded outputs.
 ### 8. Running the numbered research scripts
 
 The numbered Python files are individual research experiments, not a single
-pipeline entry point. Some scripts depend on outputs produced by earlier
+pipeline entry point. The Random Forest and XGBoost experiments are indexed
+under `experiments/machine_learning/`; the deep-learning notebooks are grouped
+under `experiments/deep_learning/`. Some scripts depend on outputs produced by earlier
 experiments (for example cached features or CSV/NPZ files). Read the script and
 the experiment index before running it. Run commands from the repository root.
 
