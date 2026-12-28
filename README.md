@@ -94,46 +94,157 @@ No significance test was done. The final U-Net uses no filter.
 
 ## Project layout
 
-The current file map and the safe organization plan are documented in
-[`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md).
-
-- `notebooks/`: deep-learning and slice-detection experiment notebooks.
-- `results/`: tracked research figures.
-- `samples/`: example segmentation visualizations.
-- `03_*.py`–`46_*.py`: numbered research scripts, retained in their original order.
-- `prep.py`, `preprocess_classical.py`, `skull.py`: preprocessing utilities.
-- `splits.csv`: patient-level split manifest; do not modify.
-- `research_log.md`: chronological research record; do not modify during layout cleanup.
-
-The numbered scripts are intentionally kept at their current paths for now: some
-use cross-script imports and repository-root-relative paths. Moving them safely
-requires a separate import/path compatibility pass.
-
-## Run
-```bash
-pip install -r requirements.txt
-python make_samples.py   # needs bhsd/, splits.csv and unet_mw_best.pt (weights not included)
-```## Project layout
-
-The current file map and the safe organization plan are documented in
+The current file map and safe organization notes are documented in
 [`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md). For a categorized guide to the
-existing numbered scripts and notebooks, see
-[`docs/EXPERIMENT_INDEX.md`](docs/EXPERIMENT_INDEX.md).
+existing scripts and notebooks, see [`docs/EXPERIMENT_INDEX.md`](docs/EXPERIMENT_INDEX.md).
 
 - `notebooks/`: deep-learning and slice-detection experiment notebooks.
 - `results/`: tracked research figures.
 - `samples/`: example segmentation visualizations.
-- `03_*.py`–`46_*.py`: numbered research scripts, retained in their original order.
-- `prep.py`, `preprocess_classical.py`, `skull.py`: preprocessing utilities.
+- `03_*.py`–`46_*.py`: numbered research and ablation scripts, retained in their original order.
+- `src/ich/`: package structure for reusable data, preprocessing, model and metric code.
 - `splits.csv`: patient-level split manifest; do not modify.
-- `research_log.md`: chronological research record; do not modify during layout cleanup.
+- `research_log.md`: chronological experiment record; preserve unchanged.
 
-The numbered scripts are intentionally kept at their current paths for now: some
-use cross-script imports and repository-root-relative paths. Moving them safely
-requires a separate import/path compatibility pass.
+Some experiment scripts still rely on repository-root-relative paths and imports
+from the original layout. Run commands from the repository root. The package
+migration is in progress; not every experiment has been moved into `src/ich/`.
 
-## Run
+## Run the project
+
+### 1. Requirements
+
+- Python 3.10 or newer is recommended.
+- Git.
+- A GPU is recommended for model training. The sample-generation script can use
+  CPU, but it will be slower.
+- Enough disk space for the BHSD dataset and model checkpoints.
+
+### 2. Clone the repository
+
 ```bash
-pip install -r requirements.txt
-python make_samples.py   # needs bhsd/, splits.csv and unet_mw_best.pt (weights not included)
+git clone https://github.com/Omar-Salah-Mo/ich-segmentation.git
+cd ich-segmentation
 ```
+
+To use the organization branch that contains this updated guide:
+
+```bash
+git checkout refactor/project-organization
+```
+
+### 3. Create a virtual environment
+
+Linux/macOS:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+```
+
+Windows PowerShell:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+```
+
+### 4. Install Python dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+For GPU training, install the PyTorch build that matches your CUDA setup by
+following the official [PyTorch installation selector](https://pytorch.org/get-started/locally/).
+The current requirements file lists `torch`; the appropriate GPU build depends
+on your machine.
+
+### 5. Download and arrange the BHSD dataset
+
+Download `label_192.zip` from the
+[BHSD dataset page](https://huggingface.co/datasets/WuBiao/BHSD), then extract it
+so that the repository has this exact structure:
+
+```text
+ich-segmentation/
+├── bhsd/
+│   └── label_192/
+│       ├── images/
+│       └── ground truths/
+├── splits.csv
+└── ...
+```
+
+Do not rename the image or ground-truth files. The scripts expect the paths
+shown above and use the existing patient-level split manifest in `splits.csv`.
+Do not regenerate or edit that split file.
+
+The external CT-ICH dataset is optional and is subject to its
+[PhysioNet access and data-use requirements](https://physionet.org/content/ct-ich/1.3.1/).
+It is not required for the validation-sample visualization described below.
+
+### 6. Generate validation examples (inference only)
+
+The repository does not include the trained checkpoint. Place the existing
+`unet_mw_best.pt` checkpoint in the repository root. Then run:
+
+```bash
+python make_samples.py
+```
+
+This script loads the multi-window U-Net checkpoint, predicts on the validation
+split, prints the mean validation Dice for a consistency check, and saves
+visualizations under `samples/`. It does not train the model and does not
+evaluate the test split. It requires the BHSD files, `splits.csv`, and
+`unet_mw_best.pt`.
+
+### 7. Open the research notebooks
+
+Open the notebooks in Jupyter or Google Colab:
+
+- `notebooks/deep_learning_experiments.ipynb`
+- `notebooks/detection_models.ipynb`
+
+In Colab, upload or clone the repository, make the BHSD files and required
+checkpoints available in the working directory, and select a GPU runtime when
+training. Follow the notebook cells in their documented experiment order.
+
+**Important:** these notebooks contain cells that train models and cells that
+read the test split. Do not use “Run all”. Do not execute any test-evaluation
+cell if the one-time test evaluation has already been performed. Preserve the
+existing run-once guards and recorded outputs.
+
+### 8. Running the numbered research scripts
+
+The numbered Python files are individual research experiments, not a single
+pipeline entry point. Some scripts depend on outputs produced by earlier
+experiments (for example cached features or CSV/NPZ files). Read the script and
+the experiment index before running it. Run commands from the repository root.
+
+In particular, `35_test.py` accepts `val` or `test`; the `test` option is
+guarded as a one-time evaluation. Do not run it with `test` as part of setup,
+installation, or routine verification. Do not delete its guard or existing
+test outputs to force another run.
+
+### Troubleshooting
+
+- **File not found:** check that you are in the repository root and that
+  `bhsd/label_192/images/`, `bhsd/label_192/ground truths/`, and `splits.csv`
+  exist in the expected locations.
+- **Checkpoint not found:** make sure `unet_mw_best.pt` is in the repository
+  root; it is not downloaded automatically by the sample script.
+- **CUDA out-of-memory:** use a smaller batch size only in a separate,
+  explicitly documented experiment; changing it will no longer reproduce the
+  original training configuration.
+- **Missing external dataset:** CT-ICH is optional for the BHSD workflow and
+  must be obtained under its own access terms.
+
+## Research and safety notes
+
+This repository is a research project and is **not intended for clinical use**.
+Keep patient data, downloaded datasets, model weights, caches and generated
+intermediate files out of Git. Do not modify reported metrics, `splits.csv`,
+or `research_log.md` during project-organization work.
