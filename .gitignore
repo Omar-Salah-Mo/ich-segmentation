@@ -1,0 +1,14 @@
+# ignore everything except code, text and result figures
+*
+!*/
+!*.py
+!*.md
+!*.ipynb
+!.gitignore
+!requirements.txt
+!splits.csv
+!samples/*.png
+!results/*.png
+.venv/
+__pycache__/
+bhsd/
