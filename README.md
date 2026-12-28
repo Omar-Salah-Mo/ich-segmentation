@@ -92,12 +92,22 @@ Done with **threshold segmentation** (not the U-Net), 256x256, validation Dice.
 
 No significance test was done. The final U-Net uses no filter.
 
-## Files
-- `notebooks/deep_learning_experiments.ipynb`: U-Net training and testing (Google Colab, T4 GPU). A record of the experiments, so do not use "Run all".
-- `notebooks/detection_models.ipynb`: CNN, LSTM and CNN-RNN slice detection.
-- `make_samples.py`: optional script that saves validation-set examples to `samples/`.
-- `*.py`: image processing, Random Forest and filter comparison scripts.
-- `splits.csv`: the data split.
+## Project layout
+
+The current file map and the safe organization plan are documented in
+[`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md).
+
+- `notebooks/`: deep-learning and slice-detection experiment notebooks.
+- `results/`: tracked research figures.
+- `samples/`: example segmentation visualizations.
+- `03_*.py`–`46_*.py`: numbered research scripts, retained in their original order.
+- `prep.py`, `preprocess_classical.py`, `skull.py`: preprocessing utilities.
+- `splits.csv`: patient-level split manifest; do not modify.
+- `research_log.md`: chronological research record; do not modify during layout cleanup.
+
+The numbered scripts are intentionally kept at their current paths for now: some
+use cross-script imports and repository-root-relative paths. Moving them safely
+requires a separate import/path compatibility pass.
 
 ## Run
 ```bash
